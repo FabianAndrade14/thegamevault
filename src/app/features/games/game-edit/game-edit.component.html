@@ -1,0 +1,100 @@
+<header class="page-header">
+  @if (game?.id) { <a [routerLink]="['/game', game?.id]" aria-label="Volver a detalles">← Detalles</a> }
+  @else { <a routerLink="/dashboard">← Mi Vault</a> }
+  <span>The Gaming Vault</span>
+</header>
+<main class="edit">
+  @if (loading) {
+    <div class="state" role="status">Cargando registro…</div>
+  } @else if (loadError) {
+    <div class="state" role="alert">{{ loadError }} <a routerLink="/dashboard">Volver a la colección</a></div>
+  } @else if (game) {
+    <div class="heading">
+      <span>{{ game.platformName }}</span>
+      <h1>{{ purchase ? 'Registrar compra' : 'Editar videojuego' }}</h1>
+      <p>{{ game.name }}</p>
+    </div>
+    <form [formGroup]="form" (ngSubmit)="save()">
+      <fieldset [disabled]="saving">
+          <section class="panel">
+            <h2>Videojuego</h2>
+            <div class="fields">
+              <label>Nombre
+                <input formControlName="name" maxlength="180" required>
+                @if (form.controls.name.touched && form.controls.name.invalid) { <small class="error">Indica un nombre válido.</small> }
+              </label>
+              <label>Plataforma
+                <input formControlName="platformName" list="platforms" maxlength="100" required>
+                <datalist id="platforms">@for (item of platformSuggestions; track item) { <option [value]="item"></option> }</datalist>
+                @if (form.controls.platformName.touched && form.controls.platformName.invalid) { <small class="error">Indica una plataforma válida.</small> }
+              </label>
+              <label>Fecha de lanzamiento <input type="date" formControlName="releaseDate">
+                @if (form.controls.releaseDate.touched && form.controls.releaseDate.invalid) { <small class="error">Introduce una fecha válida.</small> }
+              </label>
+              <label class="full">URL de portada
+                <input type="url" formControlName="coverUrl" placeholder="https://…" maxlength="2048">
+                @if (form.controls.coverUrl.touched && form.controls.coverUrl.invalid) { <small class="error">Introduce una URL HTTP o HTTPS válida.</small> }
+              </label>
+            </div>
+          </section>
+        <section class="panel">
+          <h2>Mi ejemplar</h2>
+          <div class="fields">
+            <label>Estado
+              <select formControlName="status" (change)="setStatus()">
+                <option value="WISHLIST">Wishlist · pendiente</option>
+                <option value="OWNED">Owned · comprado</option>
+              </select>
+            </label>
+            <label>Formato
+              <select formControlName="format"><option value="PHYSICAL">Físico</option><option value="DIGITAL">Digital</option></select>
+            </label>
+            @if (form.controls.format.value === 'PHYSICAL') {
+              <label>Condición
+                <select formControlName="condition">
+                  <option value="">Sin registrar</option><option value="CIB">Completo en caja (CIB)</option>
+                  <option value="SEALED">Sellado</option><option value="LOOSE">Sin caja (Loose)</option>
+                </select>
+              </label>
+            }
+            <label>Prioridad
+              <select formControlName="priority"><option value="">Sin registrar</option><option value="LOW">Baja</option><option value="MEDIUM">Media</option><option value="HIGH">Alta</option></select>
+            </label>
+            <label>Región <input formControlName="region" maxlength="80" placeholder="NTSC-U, PAL, Japón…"></label>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Compra</h2>
+          <div class="fields">
+            <label>Precio objetivo (COP)
+              <input type="number" min="0" max="999999999" step="1" inputmode="numeric" formControlName="targetPrice" placeholder="Sin registrar">
+              @if (form.controls.targetPrice.invalid) { <small class="error">Introduce un importe válido, mayor o igual a cero.</small> }
+            </label>
+            <label>Precio pagado (COP)
+              <input type="number" min="0" max="999999999" step="1" inputmode="numeric" formControlName="purchasePrice" placeholder="Sin registrar">
+              @if (form.controls.purchasePrice.invalid) { <small class="error">Introduce un importe válido, mayor o igual a cero.</small> }
+            </label>
+            <label>Fecha de última compra <input type="date" formControlName="purchasedDate">
+              @if (form.controls.purchasedDate.touched && form.controls.purchasedDate.invalid) { <small class="error">Introduce una fecha válida.</small> }
+            </label>
+            <label class="full">Enlace de compra
+              <input type="url" formControlName="purchaseUrl" placeholder="https://…" maxlength="2048">
+              @if (form.controls.purchaseUrl.touched && form.controls.purchaseUrl.invalid) { <small class="error">Introduce una URL HTTP o HTTPS válida.</small> }
+            </label>
+          </div>
+          @if (form.controls.status.value === 'WISHLIST') { <p class="hint">Los datos de una compra anterior se conservan al regresar a Wishlist. Puedes borrarlos manualmente.</p> }
+        </section>
+        <section class="panel">
+          <h2>Notas personales</h2>
+          <label>Notas <textarea rows="5" formControlName="notes" maxlength="4000" placeholder="Edición, tienda, estado de la caja…"></textarea></label>
+        </section>
+        @if (saveError) { <div class="error-banner" role="alert">{{ saveError }}</div> }
+        <div class="actions">
+          <a class="secondary" [routerLink]="['/game', game.id]">Cancelar</a>
+          <button class="primary" type="submit" [disabled]="saving">{{ saving ? 'Guardando…' : 'Guardar cambios' }}</button>
+        </div>
+      </fieldset>
+    </form>
+    <footer>Datos de <a href="https://rawg.io" target="_blank" rel="noopener noreferrer">RAWG</a>.</footer>
+  }
+</main>

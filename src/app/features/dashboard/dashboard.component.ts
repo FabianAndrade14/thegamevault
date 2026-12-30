@@ -10,7 +10,11 @@ import {
 import {
   BehaviorSubject,
   combineLatest,
-  map
+  catchError,
+  EMPTY,
+  map,
+  shareReplay,
+  tap
 } from 'rxjs';
 
 import {
@@ -30,6 +34,8 @@ import {
   VaultGame
 } from '../../core/models/vault-game.model';
 
+
+import { normalizeGameText } from '../../core/utils/game-utils';
 
 type LibraryFilter =
   | 'ALL'
@@ -84,8 +90,17 @@ export class Dashboard {
   // FIRESTORE
   // ========================================
 
-  readonly games$ =
-    this.vaultService.getGames();
+  collectionLoading = true;
+  collectionError = '';
+  readonly games$ = this.vaultService.getGames().pipe(
+    tap(() => { this.collectionLoading = false; }),
+    catchError(() => {
+      this.collectionLoading = false;
+      this.collectionError = 'No se pudo cargar tu colección. Comprueba la conexión y recarga la página.';
+      return EMPTY;
+    }),
+    shareReplay({ bufferSize: 1, refCount: true })
+  );
 
 
   // ========================================
@@ -95,11 +110,11 @@ export class Dashboard {
   libraryFilter: LibraryFilter =
     'WISHLIST';
 
-  viewMode: ViewMode =
-    'GRID';
+  viewMode: ViewMode = this.readPreference('vault-view') === 'LIST' ? 'LIST' : 'GRID';
 
-  sortOption: SortOption =
-    'NAME_ASC';
+  sortOption: SortOption = this.validSort(this.readPreference('vault-sort'));
+  collectionQuery = '';
+  private readonly collectionQuerySubject = new BehaviorSubject<string>('');
 
   platformFilter =
     'ALL';
@@ -201,7 +216,8 @@ export class Dashboard {
 
       this.platformFilterSubject,
 
-      this.sortSubject
+      this.sortSubject,
+      this.collectionQuerySubject
 
     ]).pipe(
 
@@ -210,7 +226,8 @@ export class Dashboard {
           games,
           libraryFilter,
           platformFilter,
-          sortOption
+          sortOption,
+          collectionQuery
         ]) => {
 
           let result =
@@ -248,6 +265,10 @@ export class Dashboard {
 
           }
 
+
+          if (collectionQuery) {
+            result = result.filter(game => normalizeGameText(game.name).includes(collectionQuery));
+          }
 
           // ORDENAMIENTO
 
@@ -322,8 +343,8 @@ export class Dashboard {
     mode: ViewMode
   ): void {
 
-    this.viewMode =
-      mode;
+    this.viewMode = mode;
+    this.writePreference('vault-view', mode);
 
   }
 
@@ -332,8 +353,8 @@ export class Dashboard {
     value: string
   ): void {
 
-    const sortOption =
-      value as SortOption;
+    const sortOption = this.validSort(value);
+    this.writePreference('vault-sort', sortOption);
 
     this.sortOption =
       sortOption;
@@ -343,6 +364,24 @@ export class Dashboard {
 
   }
 
+
+  setCollectionQuery(value: string): void {
+    this.collectionQuery = value;
+    this.collectionQuerySubject.next(normalizeGameText(value));
+  }
+
+  private readPreference(key: string): string | null {
+    try { return localStorage.getItem(key); } catch { return null; }
+  }
+
+  private writePreference(key: string, value: string): void {
+    try { localStorage.setItem(key, value); } catch { /* storage unavailable */ }
+  }
+
+  private validSort(value: string | null): SortOption {
+    return value === 'NAME_DESC' || value === 'RELEASE_DESC' || value === 'RELEASE_ASC' || value === 'PLATFORM'
+      ? value : 'NAME_ASC';
+  }
 
   setPlatformFilter(
     value: string
@@ -428,15 +467,10 @@ export class Dashboard {
     descending: boolean
   ): number {
 
-    const dateA =
-      a.releaseDate
-        ? Date.parse(a.releaseDate)
-        : null;
-
-    const dateB =
-      b.releaseDate
-        ? Date.parse(b.releaseDate)
-        : null;
+    const rawA = Date.parse(a.releaseDate ?? '');
+    const rawB = Date.parse(b.releaseDate ?? '');
+    const dateA = Number.isFinite(rawA) ? rawA : null;
+    const dateB = Number.isFinite(rawB) ? rawB : null;
 
 
     // Juegos sin fecha al final.
@@ -467,9 +501,7 @@ export class Dashboard {
     }
 
 
-    return descending
-      ? dateB - dateA
-      : dateA - dateB;
+    return (descending ? dateB - dateA : dateA - dateB) || a.name.localeCompare(b.name);
 
   }
 
@@ -490,8 +522,12 @@ export class Dashboard {
     const input =
       event.target as HTMLInputElement;
 
-    const checked =
-      input.checked;
+    const checked = input.checked;
+    if (checked && game.status === 'WISHLIST') {
+      input.checked = false;
+      await this.router.navigate(['/game', game.id, 'edit'], { queryParams: { purchase: 1 } });
+      return;
+    }
 
 
     if (

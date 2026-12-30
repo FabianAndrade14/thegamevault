@@ -74,48 +74,9 @@
   </header>
 
 
-  <main>
-
-    <!-- ===================================== -->
-    <!-- MI VAULT -->
-    <!-- ===================================== -->
-
-    <section class="vault-library">
-
-      <div class="library-title">
-
-        <div class="library-heading">
-
-          <span class="eyebrow">
-            MI VAULT
-          </span>
-
-          <h2>
-            Mis juegos
-          </h2>
-
-        </div>
-
-
-        <a routerLink="/search" class="add-game-button">
-
-          <span class="add-game-icon">
-            +
-          </span>
-
-          <span>
-            Agregar juego
-          </span>
-
-        </a>
-
-      </div>
-
-
-      <!-- ================================= -->
-      <!-- MENU STATUS -->
-      <!-- ================================= -->
-
+  <aside class="vault-sidebar" aria-label="Navegación de colección">
+    <div class="sidebar-brand"><span>THE GAMING VAULT</span><strong>Collector’s Edition</strong></div>
+    <p class="sidebar-caption">ARCHIVO PERSONAL</p>
       @if (
       gameCounts$ | async;
       as counts
@@ -172,11 +133,65 @@
       }
 
 
+    <a routerLink="/search" class="sidebar-search">＋ Buscar juegos</a>
+    <div class="sidebar-note">Tu colección, tu historia.</div>
+  </aside>
+  <main>
+
+    <!-- ===================================== -->
+    <!-- MI VAULT -->
+    <!-- ===================================== -->
+
+    <section class="vault-library">
+
+      <div class="library-title">
+
+        <div class="library-heading">
+
+          <span class="eyebrow">
+            MI VAULT
+          </span>
+
+          <h2>
+            Mis juegos
+          </h2>
+
+        </div>
+
+
+        <a routerLink="/search" class="add-game-button">
+
+          <span class="add-game-icon">
+            +
+          </span>
+
+          <span>
+            Agregar juego
+          </span>
+
+        </a>
+
+      </div>
+
+
+      <!-- ================================= -->
+      <!-- MENU STATUS -->
+      <!-- ================================= -->
+
       <!-- ================================= -->
       <!-- CONTROLES -->
       <!-- ================================= -->
 
+      @if (saveMessage) { <p class="notice success" role="status">{{ saveMessage }}</p> }
+      @if (saveError) { <p class="notice error" role="alert">{{ saveError }}</p> }
+      @if (collectionLoading) { <p class="notice" role="status">Cargando tu colección…</p> }
+      @if (collectionError) { <p class="notice error" role="alert">{{ collectionError }}</p> }
       <div class="library-toolbar">
+        <div class="toolbar-field collection-search">
+          <label for="vault-search">Buscar en mi colección</label>
+          <input id="vault-search" type="search" placeholder="Nombre del videojuego…" [value]="collectionQuery"
+            (input)="setCollectionQuery($any($event.target).value)">
+        </div>
 
 
         <!-- PLATAFORMA -->
@@ -188,7 +203,7 @@
           </label>
 
 
-          <select #platformSelect (change)="
+          <select #platformSelect [value]="platformFilter" (change)="
           setPlatformFilter(
             platformSelect.value
           )
@@ -231,7 +246,7 @@
           </label>
 
 
-          <select #sortSelect (change)="
+          <select #sortSelect [value]="sortOption" (change)="
           setSortOption(
             sortSelect.value
           )
@@ -325,7 +340,7 @@
 
           <!-- PORTADA -->
 
-          <div class="library-cover">
+          <a class="library-cover" [routerLink]="['/game', game.id]" [attr.aria-label]="'Ver detalles de ' + game.name">
 
             @if (
             game.coverUrl &&
@@ -367,7 +382,7 @@
 
             }
 
-          </div>
+          </a>
 
 
           <!-- INFORMACIÓN -->
@@ -378,12 +393,12 @@
 
               <div>
 
-                <span class="platform-label">
+                <span class="platform-label" [attr.data-platform]="game.platformName.toLowerCase()">
                   {{ game.platformName }}
                 </span>
 
                 <h3>
-                  {{ game.name }}
+                  <a [routerLink]="['/game', game.id]">{{ game.name }}</a>
                 </h3>
 
               </div>
@@ -428,7 +443,7 @@
 
               @if (game.condition) {
 
-              <span class="tag">
+              <span class="tag" [attr.data-condition]="game.condition">
                 {{ game.condition }}
               </span>
 
@@ -449,6 +464,7 @@
             <!-- ACCIONES -->
 
             <div class="library-actions">
+              <a class="edit-link" [routerLink]="['/game', game.id, 'edit']">Editar</a>
 
 
               <!-- COMPRADO -->
@@ -531,7 +547,9 @@
           🎮
         </div>
 
-        @if (
+        @if (collectionQuery || platformFilter !== 'ALL') {
+          <h3>No hay juegos que coincidan con los filtros</h3><p>Prueba otro nombre o plataforma.</p>
+        } @else if (
         libraryFilter === 'OWNED'
         ) {
 

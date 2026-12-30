@@ -464,10 +464,7 @@
   color: #b2a4ff;
 
 
-  font-family:
-    "Aptos",
-    "Segoe UI",
-    sans-serif;
+  font-family: var(--font-app);
 
 
   font-size: 11px;
@@ -498,11 +495,7 @@ h1 {
     18px;
 
 
-  font-family:
-    "Aptos Display",
-    "Aptos",
-    "Segoe UI",
-    sans-serif;
+  font-family: var(--font-app);
 
 
   font-size:
@@ -604,10 +597,7 @@ h1 {
   color: #ffffff;
 
 
-  font-family:
-    "Aptos",
-    "Segoe UI",
-    sans-serif;
+  font-family: var(--font-app);
 
 
   font-size: 15px;
@@ -1022,3 +1012,6 @@ h1 {
   }
 
 }
+/* Unified application typography */
+:host { font-family: var(--font-app); }
+button, input, select, textarea, h1, h2, h3 { font-family: inherit; }

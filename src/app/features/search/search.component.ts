@@ -70,8 +70,8 @@ export class SearchComponent {
     value: string
   ): void {
 
-    const search =
-      value.trim();
+    if (this.searching) return;
+    const search = value.trim();
 
 
     if (!search) {
@@ -203,8 +203,9 @@ export class SearchComponent {
         error
       );
 
-      this.saveError =
-        'No fue posible guardar el juego.';
+      this.saveError = error instanceof Error && error.message === 'GAME_ALREADY_EXISTS'
+        ? `${rawgGame.name} ya está registrado para ${platformName}.`
+        : 'No fue posible guardar el juego.';
 
     } finally {
 

@@ -1,74 +1,33 @@
-import {
-  Timestamp
-} from '@angular/fire/firestore';
+import { Timestamp } from '@angular/fire/firestore';
 
-
-export type GameStatus =
-  | 'WISHLIST'
-  | 'OWNED';
-
-
-export type GameFormat =
-  | 'PHYSICAL'
-  | 'DIGITAL';
-
-
-export type GameCondition =
-  | 'SEALED'
-  | 'CIB'
-  | 'LOOSE';
-
-
-export type GamePriority =
-  | 'LOW'
-  | 'MEDIUM'
-  | 'HIGH';
-
+export type GameStatus = 'WISHLIST' | 'OWNED';
+export type GameFormat = 'PHYSICAL' | 'DIGITAL';
+export type GameCondition = 'SEALED' | 'CIB' | 'LOOSE';
+export type GamePriority = 'LOW' | 'MEDIUM' | 'HIGH';
 
 export interface VaultGame {
-
   id?: string;
-
-
-  // RAWG
   rawgId: number;
-
   name: string;
-
+  normalizedName?: string;
   coverUrl: string | null;
-
   releaseDate: string | null;
-
-
-  // Plataforma seleccionada
   platformName: string;
-
-
-  // Tu colección
   status: GameStatus;
-
   format: GameFormat;
-
-  condition?: GameCondition;
-
-  priority?: GamePriority;
-
-
-  // Precio
-  targetPrice?: number;
-
-  purchasePrice?: number;
-
-
-  // Coleccionismo
-  region?: string;
-
-  purchaseUrl?: string;
-
-  notes?: string;
-
-
-  createdAt?: Timestamp;
+  condition?: GameCondition | null;
+  priority?: GamePriority | null;
+  targetPrice?: number | null;
+  purchasePrice?: number | null;
+  region?: string | null;
+  purchaseUrl?: string | null;
+  notes?: string | null;
+  createdAt?: Timestamp | null;
+  updatedAt?: Timestamp | null;
   purchasedAt?: Timestamp | null;
-
 }
+
+export type GameChanges = Partial<Pick<VaultGame,
+  'name' | 'platformName' | 'coverUrl' | 'releaseDate' | 'status' |
+  'format' | 'condition' | 'priority' | 'targetPrice' | 'purchasePrice' |
+  'region' | 'purchaseUrl' | 'notes' | 'purchasedAt'>>;

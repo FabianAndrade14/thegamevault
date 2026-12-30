@@ -1,0 +1,70 @@
+<header class="page-header">
+  <a routerLink="/dashboard" aria-label="Volver a Mi Vault">← Mi Vault</a>
+  <span>The Gaming Vault</span>
+</header>
+<main class="detail">
+  @if (state$ | async; as state) {
+    @if (state.loading) {
+      <div class="state" role="status">Cargando videojuego…</div>
+    } @else if (state.error) {
+      <div class="state" role="alert">{{ state.error }} <a routerLink="/dashboard">Volver a la colección</a></div>
+    } @else {
+    @if (state.game; as game) {
+      <section class="hero">
+        <div class="cover">
+          @if (game.coverUrl && failedCover !== game.coverUrl) {
+            <img [src]="game.coverUrl" [alt]="game.name" (error)="failedCover = game.coverUrl">
+          } @else {
+            <div class="placeholder">Sin portada</div>
+          }
+        </div>
+        <div class="intro">
+          <span class="platform">{{ game.platformName }}</span>
+          <h1>{{ game.name }}</h1>
+          <p class="muted">{{ releaseLabel(game.releaseDate) }}</p>
+          <div class="badges">
+            <span class="badge" [class.owned]="game.status === 'OWNED'">{{ game.status === 'OWNED' ? 'En colección' : 'Wishlist' }}</span>
+            <span class="badge">{{ game.format === 'DIGITAL' ? 'Digital' : 'Físico' }}</span>
+            @if (game.format === 'PHYSICAL' && game.condition) { <span class="badge">{{ game.condition }}</span> }
+          </div>
+          <div class="actions">
+            <a class="primary" [routerLink]="['/game', game.id, 'edit']">Editar videojuego</a>
+            @if (game.status === 'WISHLIST') {
+              <a class="secondary" [routerLink]="['/game', game.id, 'edit']" [queryParams]="{ purchase: 1 }">Registrar compra</a>
+            }
+          </div>
+          <dl class="specs">
+            <div><dt>Condición</dt><dd>{{ conditionLabel(game) }}</dd></div>
+            <div><dt>Región</dt><dd>{{ game.region || 'Sin registrar' }}</dd></div>
+            <div><dt>Prioridad</dt><dd>{{ priorityLabel(game) }}</dd></div>
+            <div><dt>Añadido a la bóveda</dt><dd>{{ timestampLabel(game.createdAt) }}</dd></div>
+          </dl>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Información de compra</h2>
+        <div class="price-grid">
+          <div><span>Precio objetivo · COP</span><strong>{{ money(game.targetPrice) }}</strong></div>
+          <div><span>Precio pagado · COP</span><strong>{{ money(game.purchasePrice) }}</strong></div>
+          <div><span>Fecha de última compra</span><strong class="small">{{ timestampLabel(game.purchasedAt) }}</strong></div>
+          @if (difference(game) !== null) {
+            <div><span>Diferencia frente al objetivo</span><strong [class.positive]="(difference(game) ?? 0) >= 0">{{ money(difference(game)) }}</strong></div>
+          }
+        </div>
+        @if (game.purchaseUrl && validLink(game.purchaseUrl)) {
+          <a class="external" [href]="game.purchaseUrl" target="_blank" rel="noopener noreferrer">Abrir enlace de compra ↗</a>
+        }
+      </section>
+      <section class="panel">
+        <h2>Notas personales</h2>
+        <p class="notes">{{ game.notes || 'Todavía no has añadido notas.' }}</p>
+      </section>
+      @if (actionError) { <p class="error" role="alert">{{ actionError }}</p> }
+      <div class="bottom"><button type="button" class="danger" [disabled]="deleting" (click)="delete(game)">{{ deleting ? 'Eliminando…' : 'Eliminar registro' }}</button></div>
+      <footer>Datos e imágenes de <a href="https://rawg.io" target="_blank" rel="noopener noreferrer">RAWG</a> y referencias guardadas por el usuario.</footer>
+    } @else {
+      <div class="state">Este videojuego no existe en tu colección. <a routerLink="/dashboard">Volver a Mi Vault</a></div>
+    }
+    }
+  }
+</main>
